@@ -7,7 +7,10 @@ loopback HTTP server and adds no third-party dependencies.
 
 This is a demo/visualisation surface for a simplified research model, not an
 operational or certified system.
+
 """
+"""本模块 = 标准库 HTTP + SSE，职责是给 FastAPI 迁移提供行为基线；
+迁移后路径与字段必须保持一致"""
 
 from __future__ import annotations
 
@@ -44,6 +47,7 @@ from .ops_demos import DEMO_SCRIPTS, ScriptedDemoGenerator, demo_list
 from .scenario import Scenario, ScenarioError, load_scenario
 from .stanag.adapter import StanagAdapter
 
+"_ASSETS/_OPS_ASSETS 就是静态路由表、_MAX_BODY_BYTES 是请求体上限、_SSE_PING_S 是心跳周期"
 logger = logging.getLogger(__name__)
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -94,7 +98,7 @@ class _ScenarioInfo:
             "duration_s": self.duration_s,
         }
 
-
+"有界队列 256 + 满则丢旧帧的原因（慢客户端保护）"
 class _SseClient:
     """One browser connection; bounded queue so a slow tab cannot grow memory."""
 
@@ -131,7 +135,7 @@ def discover_scenarios(scenario_dir: Path | None = None) -> dict[str, Scenario]:
         scenarios[scenario.name] = scenario
     return scenarios
 
-
+"说明 _lock/_ops_lock/_fake_lock 三把锁分别保护什么、_thread 是后台仿真线程"
 class DashboardApp:
     """Simulation runner + SSE hub shared by all HTTP handlers."""
 
@@ -780,6 +784,30 @@ class _DashboardHandler(BaseHTTPRequestHandler):
             return None
         return payload
 
+# ---------------------------------------------------------------------------
+# 路由总表（FastAPI 迁移基线：路径与响应字段必须逐一对应，不得改动）
+#
+#   GET  /                       -> index.html            （webui 仪表盘）
+#   GET  /style.css /app.js      -> 静态资源
+#   GET  /events                 -> SSE：snapshot/event/ack/protocol/meta 帧
+#   GET  /ops, /ops/console.css  -> opsui 控制台
+#   GET  /api/ops/stream         -> SSE：先 ops_meta，之后每条 ops_event
+#   GET  /api/ops/demos          -> {ok, demos, active}
+#   GET  /api/ops/summary        -> {db, counts, recovery, rule_pack}
+#   GET  /api/ops/entities       -> {ok, running, ops_mode, entities[]}
+#   GET  /api/ops/events         -> {ok, events[]}   (limit/type/source/key_only)
+#   GET  /api/ops/aircraft|pilots|missions|catapult|pipeline
+#   GET  /api/meta               -> {type:"meta", run, scenarios}
+#   GET  /api/latest             -> 最新快照帧
+#   GET  /api/replay             -> 完整航迹历史（?scenario=&upto=）
+#
+#   POST /api/run  /api/control  -> 202 / 200
+#   POST /api/ops/ingest         -> 202 {ok, event}
+#   POST /api/ops/command        -> 200 {ok, event|queued|ops_mode}
+#   POST /api/ops/fake           -> 200 {ok, fake}
+#   POST /api/ops/catapult/simulate -> 200 {ok, result}
+# ---------------------------------------------------------------------------
+
     # -- routes --------------------------------------------------------------
     def do_GET(self) -> None:  # noqa: N802
         path = urlsplit(self.path).path
@@ -1101,7 +1129,7 @@ def create_server(
     httpd = DashboardHTTPServer((host, port), handler)
     return httpd, app
 
-
+"ThreadingHTTPServer + 每连接一线程"
 def serve(
     host: str = "127.0.0.1",
     port: int = 8080,
