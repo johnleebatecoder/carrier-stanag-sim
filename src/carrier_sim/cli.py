@@ -125,7 +125,7 @@ def _cmd_cucs(args: argparse.Namespace) -> int:
     )
     return 0 if (result.reports and not result.timed_out) else 1
 
-
+"注明异常到退出码的映射"
 def _cmd_web(args: argparse.Namespace) -> int:
     try:
         serve_dashboard(
