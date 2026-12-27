@@ -5,7 +5,7 @@ else
 PY := .venv/bin/python
 endif
 
-.PHONY: venv install test cov demo demo-all web ops clean
+.PHONY: venv install test cov demo demo-all frontend web serve ops clean
 
 venv:
 	$(PYTHON) -m venv .venv
@@ -32,8 +32,15 @@ demo-all:
 web:
 	$(PY) -m carrier_sim web --scenario case1_pattern --port 8080
 
+frontend:
+	npm --prefix frontend ci
+	npm --prefix frontend run build
+
+serve:
+	$(PY) -m carrier_sim serve --scenario case1_pattern --port 8080
+
 ops:
-	$(PY) -m carrier_sim web --scenario case1_pattern --port 8080 --ops-db data/ops.db
+	$(PY) -m carrier_sim serve --scenario case1_pattern --port 8080 --ops-db data/ops.db
 
 clean:
 	$(PY) -m pytest --cache-clear >/dev/null 2>&1 || true

@@ -375,9 +375,12 @@ class DashboardApp:
         if scenario_name not in self.scenarios:
             raise WebError(f"unknown scenario {scenario_name!r}")
         if upto is not None and (
-            isinstance(upto, bool) or not isinstance(upto, (int, float)) or upto <= 0
+            isinstance(upto, bool)
+            or not isinstance(upto, (int, float))
+            or not math.isfinite(upto)
+            or upto <= 0
         ):
-            raise WebError("upto must be a positive number of simulated seconds")
+            raise WebError("upto must be a positive finite number of simulated seconds")
 
         scenario = self.scenarios[scenario_name]
         result = run_demo(
