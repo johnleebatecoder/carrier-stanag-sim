@@ -56,6 +56,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="SQLite event store for /ops (default: data/ops.db)",
     )
 
+    serve = sub.add_parser(
+        "serve", help="serve the Vue + FastAPI dashboard (requires .[api] extras)"
+    )
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument("--scenario", default="case1_pattern")
+    serve.add_argument("--time-scale", type=float, default=20.0)
+    serve.add_argument(
+        "--ops-db",
+        default=None,
+        help="SQLite event store for /ops (default: data/ops.db)",
+    )
+
     return parser
 
 
@@ -141,6 +154,23 @@ def _cmd_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    try:
+        from .api.serve import serve as serve_api
+
+        serve_api(
+            host=args.host,
+            port=args.port,
+            scenario=args.scenario,
+            time_scale=args.time_scale,
+            ops_db_path=args.ops_db,
+        )
+    except (WebError, ValueError, OSError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse ``argv`` and dispatch; return a process exit code."""
 
@@ -154,6 +184,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_cucs(args)
     if args.command == "web":
         return _cmd_web(args)
+    if args.command == "serve":
+        return _cmd_serve(args)
     parser.error("unknown command")  # pragma: no cover - argparse enforces
     return 2  # pragma: no cover
 

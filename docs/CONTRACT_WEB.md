@@ -1,5 +1,13 @@
 # Web dashboard contract — Apple design language + zero-dependency SSE
 
+> **Current implementation note**: the default `carrier-sim serve` transport is
+> FastAPI + Uvicorn and the default UI is Vue 3 + Vite under `frontend/`.
+> The REST paths, status codes and SSE frames below remain the compatibility
+> contract. The vanilla frontend design sections below describe the retained
+> legacy `carrier-sim web` UI, not the new Vue layout. FastAPI-specific tests
+> live in `tests/test_api_fastapi.py`; legacy transport tests remain in
+> `tests/test_web.py`.
+
 Add a local, real-time dashboard for the carrier simulation. **Zero runtime
 dependencies**: Python stdlib HTTP server + Server-Sent Events; vanilla
 HTML/CSS/JS; no CDN, no build step, works offline. This is a demo surface for
